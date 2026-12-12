@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import Predict from "./pages/Predict";
 import History from "./pages/History";
 import PredictionDetail from "./pages/PredictionDetail";
+import Models from "./pages/Models";
 import FlTraining from "./pages/FlTraining";
 import Admin from "./pages/Admin";
 import Settings from "./pages/Settings";
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/predict" element={<Predict />} />
           <Route path="/history" element={<History />} />
           <Route path="/history/:id" element={<PredictionDetail />} />
+          <Route path="/models" element={<Models />} />
           <Route path="/fl-training" element={<FlTraining />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/settings" element={<Settings />} />

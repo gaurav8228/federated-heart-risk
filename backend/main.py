@@ -22,6 +22,7 @@ Endpoints
   GET  /api/patients            - patient list (admins see everything)
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -32,6 +33,7 @@ from typing import Literal
 import joblib
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -49,6 +51,8 @@ from .database import Base, engine, get_db
 from .models import FLRound, FairnessMetric, ModelVersion, Patient, Prediction, User
 
 MODEL_PATH = os.path.join(ROOT, "ml", "models", "active_model.joblib")
+METRICS_PATH = os.path.join(ROOT, "ml", "models", "metrics.json")      # M10 models page
+SHAP_SUMMARY_PATH = os.path.join(ROOT, "ml", "explain", "shap_summary.png")  # M10 image
 
 # The model lives here in memory after startup (loaded once, not per request).
 model = None
@@ -311,6 +315,44 @@ def predict(
         "created_at": prediction.created_at.isoformat(),
         "model_version": prediction.model_version,
     }
+
+
+@app.post("/api/predict/preview")
+def predict_preview(
+    body: PatientBody,
+    user: User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Same prediction as POST /api/predict, but nothing is written to the
+    database. The Result page's What-if sliders call this repeatedly."""
+    result = explain_patient(patient_to_dict(body), model=model)
+    active = db.query(ModelVersion).filter(ModelVersion.is_active == True).first()  # noqa: E712
+    return {
+        "risk_score": result["risk_score"],
+        "risk_label": result["risk_label"],
+        "key_factors": pretty_names(result["key_factors"]),
+        "model_version": active.version if active else "1.0",
+    }
+
+
+# --------------------------------------------------------------------------- #
+# 5b. Model comparison data + SHAP summary image (M10)
+# --------------------------------------------------------------------------- #
+@app.get("/api/models")
+def models():
+    """Return ml/models/metrics.json exactly as ml/train.py wrote it."""
+    if not os.path.exists(METRICS_PATH):
+        raise HTTPException(404, "metrics.json not found - run ml\\train.py first")
+    with open(METRICS_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@app.get("/api/eval/shap-summary")
+def shap_summary(user: User = Depends(auth.get_current_user)):
+    """Serve the SHAP beeswarm plot for the Models page (JWT required)."""
+    if not os.path.exists(SHAP_SUMMARY_PATH):
+        raise HTTPException(404, "shap_summary.png not found - run ml\\explain.py first")
+    return FileResponse(SHAP_SUMMARY_PATH, media_type="image/png")
 
 
 # --------------------------------------------------------------------------- #

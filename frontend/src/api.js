@@ -55,4 +55,20 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
+// Fetch a binary file (e.g. the SHAP PNG) with the same JWT handling.
+// Returns a Blob the caller can turn into an object URL.
+export async function apiFetchBlob(path) {
+  const token = getToken();
+  const res = await fetch(API_BASE + path, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (res.status === 401) {
+    logout();
+    throw new Error("Your session expired. Please log in again.");
+  }
+  if (!res.ok) throw new Error(`Request failed (HTTP ${res.status}).`);
+  return res.blob();
+}
+
 export { API_BASE };

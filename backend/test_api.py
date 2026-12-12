@@ -72,6 +72,14 @@ def main():
     check("GET /api/predictions/{id}", r.status_code == 200 and len(r.json()["key_factors"]) == 5,
           r.json().get("key_factors"))
 
+    # 9b. preview returns a result but does NOT add a row to predictions
+    before = len(c.get("/api/predictions", headers=headers).json())
+    r = c.post("/api/predict/preview", json=SAMPLE_PATIENT, headers=headers)
+    after = len(c.get("/api/predictions", headers=headers).json())
+    check("POST /api/predict/preview saves nothing",
+          r.status_code == 200 and "risk_score" in r.json() and after == before,
+          f"{before} -> {after} rows")
+
     # 10. patients
     r = c.get("/api/patients", headers=headers)
     check("GET /api/patients", r.status_code == 200 and len(r.json()) >= 1, f"{len(r.json())} rows")

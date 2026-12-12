@@ -2,11 +2,22 @@
 // Fairness section. While a run is live it polls /api/fl/status every 3s and
 // refreshes the accuracy chart.
 import { useEffect, useState } from "react";
+import {
+  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
 import { getRole } from "../api";
 import FlPanel from "../components/FlPanel";
 import {
   fetchFairness, fetchFlRuns, fetchFlStatus, hospitalClients, startFlRun, stopFlRun,
 } from "../mock/flData";
+
+// M6 differential-privacy sweep constants (20 rounds, clip=1.0, delta=1e-5).
+const DP_SWEEP = [
+  { noise: 0.5, epsilon: 91.51, accuracy: 73.37 },
+  { noise: 1.0, epsilon: 31.51, accuracy: 67.39 },
+  { noise: 2.0, epsilon: 13.26, accuracy: 62.50 },
+  { noise: 4.0, epsilon: 6.00, accuracy: 56.52 },
+];
 
 const GROUP_ORDER = ["hospital", "sex", "age"];
 const GROUP_TITLES = { hospital: "By Hospital", sex: "By Sex", age: "By Age Group" };
@@ -65,6 +76,62 @@ function FairnessSection({ fairness }) {
           </table>
         </div>
       ))}
+    </div>
+  );
+}
+
+function PrivacyAccuracySection() {
+  return (
+    <div className="card">
+      <h2>Privacy vs accuracy</h2>
+      <p className="muted">
+        From <code>dp_sweep.py</code> — higher noise gives stronger privacy
+        (smaller ε) but lower accuracy.
+      </p>
+      <ResponsiveContainer width="100%" height={260}>
+        <LineChart data={DP_SWEEP} margin={{ top: 10, right: 24, bottom: 18, left: 6 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
+          <XAxis
+            dataKey="noise"
+            type="number"
+            domain={[0, 4.5]}
+            ticks={[0.5, 1, 2, 4]}
+            label={{ value: "Noise multiplier (σ)", position: "insideBottom", offset: -8 }}
+          />
+          <YAxis
+            domain={[50, 80]}
+            tickFormatter={(v) => `${v}%`}
+            label={{ value: "Accuracy", angle: -90, position: "insideLeft" }}
+          />
+          <Tooltip
+            formatter={(value, name) =>
+              name === "accuracy" ? [`${value}%`, "Accuracy"] : [value, "ε"]
+            }
+            labelFormatter={(v) => `Noise σ = ${v}`}
+          />
+          <Line
+            type="monotone"
+            dataKey="accuracy"
+            stroke="var(--relief)"
+            strokeWidth={2}
+            dot={{ r: 4, fill: "var(--relief)" }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+      <table className="mt">
+        <thead>
+          <tr><th>Noise σ</th><th>ε</th><th>Accuracy</th></tr>
+        </thead>
+        <tbody>
+          {DP_SWEEP.map((d) => (
+            <tr key={d.noise}>
+              <td>{d.noise.toFixed(1)}</td>
+              <td>{d.epsilon.toFixed(2)}</td>
+              <td>{(d.accuracy / 100).toFixed(4)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -211,10 +278,7 @@ export default function Admin() {
         <button className="btn btn-danger mt" onClick={stop} disabled={!running}>Stop</button>
       </div>
       {status && status.log && status.log.length > 0 && (
-        <pre style={{ marginTop: 14, maxHeight: 200, overflow: "auto", fontSize: 12,
-                      background: "#0f172a", color: "#e2e8f0", padding: 10, borderRadius: 8 }}>
-          {status.log.join("\n")}
-        </pre>
+        <pre className="log">{status.log.join("\n")}</pre>
       )}
     </div>
   );
@@ -239,6 +303,7 @@ export default function Admin() {
     <div>
       {flBlock}
       <FairnessSection fairness={fairness} />
+      <PrivacyAccuracySection />
     </div>
   );
 }

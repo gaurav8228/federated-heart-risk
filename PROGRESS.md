@@ -310,4 +310,32 @@ passes.
 
 ---
 
+## M10 — Models page, What-if preview, privacy chart  ✅ DONE
+
+**Backend**
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/models` | anyone | returns `ml/models/metrics.json` unchanged |
+| GET | `/api/eval/shap-summary` | JWT | serves `ml/explain/shap_summary.png` |
+| POST | `/api/predict/preview` | JWT | same body/result as `/api/predict`, but **saves nothing** |
+
+**Frontend**
+
+- New **Models** page in the sidebar: 4-model comparison table (accuracy,
+  precision, recall, F1, AUC) from `GET /api/models` + the SHAP summary image
+  (fetched as an authenticated blob).
+- **What-if** panel on the Result view (New Prediction and saved Prediction
+  detail): sliders for cholesterol, resting BP, max heart rate and age call
+  `/api/predict/preview` (400 ms debounce) and show original vs new risk score.
+- **Admin** page adds a **Privacy vs accuracy** chart + table using the M6
+  sweep constants (noise 0.5/1/2/4 → ε 91.51/31.51/13.26/6.00, accuracy
+  0.7337/0.6739/0.6250/0.5652), labelled "from `dp_sweep.py`".
+
+**Test:** `backend/test_api.py` now checks that `/api/predict/preview` returns a
+risk score but leaves the `predictions` row count unchanged. `py_compile` and
+`npm run build` pass.
+
+---
+
 ## M9 — Packaging / README  ⬅ NEXT

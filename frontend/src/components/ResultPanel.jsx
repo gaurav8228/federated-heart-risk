@@ -16,18 +16,21 @@ export default function ResultPanel({ result }) {
   const chartData = result.key_factors.map((f) => ({
     name: f.feature,
     value: f.value,
-    fill: f.value >= 0 ? "#ef4444" : "#3b82f6", // red up / blue down
+    fill: f.value >= 0 ? "#C8321E" : "#2F6F6B", // vermilion up / teal down
   }));
 
   return (
     <div className="card">
       <h2>Prediction Result</h2>
 
-      {/* big risk score */}
+      {/* big risk score + result stamp */}
       <div className="risk-box">
         <div>
           <div className="score-label">Risk Score</div>
-          <div className="score">{result.risk_score}%</div>
+          <div className="score">
+            {result.risk_score}
+            <span className="score-unit">%</span>
+          </div>
         </div>
         <Badge label={result.risk_label} />
       </div>
@@ -53,11 +56,11 @@ export default function ResultPanel({ result }) {
       <h3 className="mt">SHAP Explanation</h3>
       <ResponsiveContainer width="100%" height={230}>
         <BarChart data={chartData} layout="vertical" margin={{ left: 30, right: 20 }}>
-          <XAxis type="number" domain={["dataMin", "dataMax"]} />
-          <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12 }} />
-          <ReferenceLine x={0} />
+          <XAxis type="number" domain={["dataMin", "dataMax"]} tick={{ fontFamily: "IBM Plex Mono" }} />
+          <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12, fontFamily: "IBM Plex Mono" }} />
+          <ReferenceLine x={0} stroke="#1B1A17" strokeWidth={1} />
           <Tooltip />
-          <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+          <Bar dataKey="value" radius={0}>
             {chartData.map((d) => (
               <Cell key={d.name} fill={d.fill} />
             ))}

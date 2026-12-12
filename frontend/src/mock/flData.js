@@ -11,6 +11,8 @@
 
 import { apiFetch } from "../api";
 
+// Training patient counts are fixed by the M5 federated split:
+// Hospital A = 250, Hospital B = 238, Hospital C = 248.
 export const hospitalClients = [
   { name: "Hospital A", clients: 1, patients: 250, status: "Idle" },
   { name: "Hospital B", clients: 2, patients: 238, status: "Idle" },
